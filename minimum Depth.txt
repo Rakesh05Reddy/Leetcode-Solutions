@@ -1,0 +1,25 @@
+class Solution {
+    public int minDepth(TreeNode root) 
+    {
+        if(root==null) return 0;
+       Stack<TreeNode> st=new Stack<>();
+       return check(root,st);t
+    }
+    public int check(TreeNode root,Stack<TreeNode> st)
+    {
+        if(root==null)
+        {
+            return Integer.MAX_VALUE;
+        }
+        st.push(root);
+        if(root.left==null && root.right==null)
+        {
+            st.pop();
+            return 1+st.size();
+        }
+        int left=check(root.left,st);
+        int right=check(root.right,st);
+        st.pop();
+        return Math.min(left,right);
+    }
+}
