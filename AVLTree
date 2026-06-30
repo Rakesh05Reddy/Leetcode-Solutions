@@ -1,0 +1,190 @@
+class AVLNode {
+    int data, height;
+    AVLNode left, right;
+
+    AVLNode(int data) {
+        this.data = data;
+        this.height = 1; // leaf node has height 1
+    }
+}
+
+public class AVLTree {
+    AVLNode root;
+
+    // ---------- Helper methods ----------
+
+    int height(AVLNode node) {
+        return node == null ? 0 : node.height;
+    }
+
+    int getBalance(AVLNode node) {
+        return node == null ? 0 : height(node.left) - height(node.right);
+    }
+
+    void updateHeight(AVLNode node) {
+        node.height = 1 + Math.max(height(node.left), height(node.right));
+    }
+
+    // ---------- Rotations ----------
+
+    AVLNode rightRotate(AVLNode y) {
+        AVLNode x = y.left;
+        AVLNode T2 = x.right;
+
+        // perform rotation
+        x.right = y;
+        y.left = T2;
+
+        // update heights (y first, since it's now lower)
+        updateHeight(y);
+        updateHeight(x);
+
+        return x; // new root of this subtree
+    }
+
+    AVLNode leftRotate(AVLNode x) {
+        AVLNode y = x.right;
+        AVLNode T2 = y.left;
+
+        y.left = x;
+        x.right = T2;
+
+        updateHeight(x);
+        updateHeight(y);
+
+        return y;
+    }
+
+    // ---------- Insertion ----------
+
+    AVLNode insert(AVLNode node, int data) {
+        // 1. normal BST insert
+        if (node == null) return new AVLNode(data);
+
+        if (data < node.data)
+            node.left = insert(node.left, data);
+        else if (data > node.data)
+            node.right = insert(node.right, data);
+        else
+            return node; // no duplicates
+
+        // 2. update height of this ancestor
+        updateHeight(node);
+
+        // 3. get balance factor and fix if needed
+        int balance = getBalance(node);
+
+        // Left Left case
+        if (balance > 1 && data < node.left.data)
+            return rightRotate(node);
+
+        // Right Right case
+        if (balance < -1 && data > node.right.data)
+            return leftRotate(node);
+
+        // Left Right case
+        if (balance > 1 && data > node.left.data) {
+            node.left = leftRotate(node.left);
+            return rightRotate(node);
+        }
+
+        // Right Left case
+        if (balance < -1 && data < node.right.data) {
+            node.right = rightRotate(node.right);
+            return leftRotate(node);
+        }
+
+        return node; // already balanced
+    }
+
+    public void insert(int data) {
+        root = insert(root, data);
+    }
+
+    // ---------- Deletion ----------
+
+    AVLNode minValueNode(AVLNode node) {
+        AVLNode current = node;
+        while (current.left != null)
+            current = current.left;
+        return current;
+    }
+
+    AVLNode delete(AVLNode node, int data) {
+        if (node == null) return null;
+
+        if (data < node.data)
+            node.left = delete(node.left, data);
+        else if (data > node.data)
+            node.right = delete(node.right, data);
+        else {
+            // node found
+            if (node.left == null || node.right == null) {
+                node = (node.left != null) ? node.left : node.right;
+            } else {
+                // two children: get inorder successor (smallest in right subtree)
+                AVLNode temp = minValueNode(node.right);
+                node.data = temp.data;
+                node.right = delete(node.right, temp.data);
+            }
+        }
+
+        if (node == null) return null; // no children case
+
+        updateHeight(node);
+        int balance = getBalance(node);
+
+        // Left Left
+        if (balance > 1 && getBalance(node.left) >= 0)
+            return rightRotate(node);
+
+        // Left Right
+        if (balance > 1 && getBalance(node.left) < 0) {
+            node.left = leftRotate(node.left);
+            return rightRotate(node);
+        }
+
+        // Right Right
+        if (balance < -1 && getBalance(node.right) <= 0)
+            return leftRotate(node);
+
+        // Right Left
+        if (balance < -1 && getBalance(node.right) > 0) {
+            node.right = rightRotate(node.right);
+            return leftRotate(node);
+        }
+
+        return node;
+    }
+
+    public void delete(int data) {
+        root = delete(root, data);
+    }
+
+    // ---------- Traversal (for testing) ----------
+
+    void inorder(AVLNode node) {
+        if (node == null) return;
+        inorder(node.left);
+        System.out.print(node.data + " ");
+        inorder(node.right);
+    }
+
+    public void inorder() {
+        inorder(root);
+        System.out.println();
+    }
+
+    public static void main(String[] args) {
+        AVLTree tree = new AVLTree();
+        int[] values = {10, 20, 30, 40, 50, 25};
+        for (int v : values) tree.insert(v);
+
+        System.out.print("Inorder: ");
+        tree.inorder(); // sorted output, but tree stays balanced internally
+
+        tree.delete(40);
+        System.out.print("After deleting 40: ");
+        tree.inorder();
+    }
+}
